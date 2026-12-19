@@ -8,6 +8,7 @@ using namespace std;
 
 void creacalendario(const vector<Team>& squadre, vector<Partita>& Calendario) {
     Calendario.clear();
+    if (squadre.size() < 2) return;
 
     vector<int> indiciSquadre;
 
@@ -65,20 +66,7 @@ void creacalendario(const vector<Team>& squadre, vector<Partita>& Calendario) {
     }
 }
 
-pair<int, int> giocapartita(Team& squadra1, Team& squadra2){
-    int bonussquadra1 = (squadra1.attacco - squadra2.difesa)/10;
-    int golsquadra1 = (rand() % 21) + bonussquadra1;
-    int bonussquadra2 = (squadra2.attacco - squadra1.difesa)/10;
-    int golsquadra2 = (rand() % 21) + bonussquadra2;
-
-    if (golsquadra1 < 0) {
-        golsquadra1 = 0;
-    }
-
-    if (golsquadra2 < 0) {
-        golsquadra2 = 0;
-    }
-
+static void applicarisultato(Team& squadra1, Team& squadra2, int golsquadra1, int golsquadra2) {
     squadra1.partitegiocate++;
     squadra2.partitegiocate++;
 
@@ -104,9 +92,41 @@ pair<int, int> giocapartita(Team& squadra1, Team& squadra2){
         squadra2.partitepareggiate++;
         squadra2.puntifatti += 1;
     };
+}
+
+pair<int, int> giocapartita(Team& squadra1, Team& squadra2) {
+    int golsquadra1 = max(0, rand() % 21 + (squadra1.attacco - squadra2.difesa) / 10);
+    int golsquadra2 = max(0, rand() % 21 + (squadra2.attacco - squadra1.difesa) / 10);
+    applicarisultato(squadra1, squadra2, golsquadra1, golsquadra2);
     return {golsquadra1, golsquadra2};
+}
 
+void ricostruiscistatistiche(vector<Team>& squadre, const vector<Partita>& calendario) {
+    for (Team& squadra : squadre) {
+        squadra.partitegiocate = squadra.partitevinte = squadra.partitepareggiate = 0;
+        squadra.partiteperse = squadra.puntifatti = squadra.golfatti = squadra.golsubiti = 0;
+    }
+    for (const Partita& partita : calendario) {
+        if (partita.partitaGiocata)
+            applicarisultato(squadre[partita.squadraCasa], squadre[partita.squadraTrasferta],
+                partita.golCasa, partita.golTrasferta);
+    }
+}
 
+bool simulaprossimagiornata(vector<Team>& squadre, vector<Partita>& calendario) {
+    int prossima = 0;
+    for (const Partita& partita : calendario)
+        if (!partita.partitaGiocata && (prossima == 0 || partita.giornata < prossima))
+            prossima = partita.giornata;
+    if (prossima == 0) return false;
+    for (Partita& partita : calendario) {
+        if (partita.giornata != prossima || partita.partitaGiocata) continue;
+        auto risultato = giocapartita(squadre[partita.squadraCasa], squadre[partita.squadraTrasferta]);
+        partita.golCasa = risultato.first;
+        partita.golTrasferta = risultato.second;
+        partita.partitaGiocata = true;
+    }
+    return true;
 }
 
 void simulacampionato(vector<Team>& squadre, vector<Partita>& Calendario) {
@@ -143,7 +163,11 @@ std::vector<Team> calcolaclassifica(const std::vector<Team>& squadre){
     }
 
     sort(classifica.begin(), classifica.end(), [](const Team& a, const Team& b) {
-        return a.puntifatti > b.puntifatti;
+        if (a.puntifatti != b.puntifatti) return a.puntifatti > b.puntifatti;
+        if (a.golfatti - a.golsubiti != b.golfatti - b.golsubiti)
+            return a.golfatti - a.golsubiti > b.golfatti - b.golsubiti;
+        if (a.golfatti != b.golfatti) return a.golfatti > b.golfatti;
+        return a.nome < b.nome;
     });
 
     return classifica;

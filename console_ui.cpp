@@ -39,9 +39,24 @@ void stampacalendario (const vector<Team>& squadre, const vector<Partita>& Calen
 
 void stampaclassifica(const vector<Team>& classifica){
     
-    cout << "CLASSIFICA FINALE" <<endl;
+    cout << "CLASSIFICA" << endl;
+    cout << "Pos  Squadra                 G  V  N  P  GF GS  Pt" << endl;
 
      for (int i = 0; i < classifica.size(); i++) {
-        cout << i + 1 << ". " << classifica[i].nome << " - " << classifica[i].puntifatti << " punti" << endl;
+        const Team& s = classifica[i];
+        cout << i + 1 << ". " << s.nome << " | " << s.partitegiocate << " | "
+             << s.partitevinte << " | " << s.partitepareggiate << " | " << s.partiteperse
+             << " | " << s.golfatti << ":" << s.golsubiti << " | " << s.puntifatti << " pt" << endl;
+    }
+}
+
+void stampagiornata(const vector<Team>& squadre, const vector<Partita>& calendario, int giornata) {
+    cout << "GIORNATA " << giornata << endl;
+    for (const Partita& p : calendario) {
+        if (p.giornata != giornata) continue;
+        cout << squadre[p.squadraCasa].nome << " - " << squadre[p.squadraTrasferta].nome;
+        if (p.partitaGiocata) cout << " : " << p.golCasa << " - " << p.golTrasferta;
+        else cout << " (da giocare)";
+        cout << endl;
     }
 }
